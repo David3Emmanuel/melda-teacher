@@ -6,6 +6,7 @@
 import { useRouter } from 'expo-router';
 import { api } from '../../../src/api/client';
 import { useApi } from '../../../src/api/useApi';
+import { plainText } from '../../../src/plainText';
 import { useSession } from '../../../src/state/store';
 import {
   Badge,
@@ -77,7 +78,7 @@ export default function LessonsLibrary() {
             {l.title}
           </Txt>
           <Txt variant="small" c={color.inkMuted} numberOfLines={2} style={{ marginTop: 2 }}>
-            {l.summary}
+            {plainText(l.summary)}
           </Txt>
           <Txt variant="tiny" c={color.inkMuted} style={{ marginTop: sp.sm }}>
             {l.sections.length} sections

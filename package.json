@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "check:client": "tsx src/api/client.check.ts",
     "check:insights": "tsx src/weakestConcept.check.ts",
-    "check": "pnpm check:client && pnpm check:insights",
+    "check:plaintext": "tsx src/plainText.check.ts",
+    "check": "pnpm check:client && pnpm check:insights && pnpm check:plaintext",
     "format": "prettier --write ."
   },
   "dependencies": {
