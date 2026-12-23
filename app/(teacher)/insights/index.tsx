@@ -216,8 +216,8 @@ export default function InsightsDashboard() {
               {top.name}
             </Txt>
             <Txt c={color.inkInverse}>
-              {top.strugglePct}% of the class struggled: {top.strugglers} of {top.attempted}{' '}
-              students scored below the pass line.
+              {top.strugglePct}% struggled: {top.strugglers} of the {top.attempted}{' '}
+              {top.attempted === 1 ? 'student' : 'students'} assessed scored below the pass line.
             </Txt>
             <Button
               title="See who needs help"
