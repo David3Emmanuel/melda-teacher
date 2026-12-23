@@ -3,6 +3,7 @@
 // grown. "New" opens the AI-assisted draft flow; tapping a lesson opens it for
 // editing and adapting.
 
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../../../src/api/client';
 import { useApi } from '../../../src/api/useApi';
@@ -15,6 +16,7 @@ import {
   EmptyState,
   ErrorState,
   Icon,
+  LessonCover,
   Loading,
   Row,
   Screen,
@@ -58,31 +60,38 @@ export default function LessonsLibrary() {
       ) : null}
 
       {(lessons ?? []).map((l) => (
-        <Card key={l.id} onPress={() => router.push(`/(teacher)/lessons/${l.id}`)}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Badge
-              label={l.status === 'published' ? 'Published' : 'Draft'}
-              tone={l.status === 'published' ? 'ok' : 'warn'}
-              dot
-            />
-            {l.adaptations.length ? (
-              <Row gap={sp.xs}>
-                <Icon name="sparkle" size={12} color={color.accentInk} />
-                <Txt variant="tiny" c={color.accentInk}>
-                  {l.adaptations.length} adaptation{l.adaptations.length > 1 ? 's' : ''}
-                </Txt>
-              </Row>
-            ) : null}
-          </Row>
-          <Txt variant="h3" style={{ marginTop: sp.sm }}>
-            {l.title}
-          </Txt>
-          <Txt variant="small" c={color.inkMuted} numberOfLines={2} style={{ marginTop: 2 }}>
-            {plainText(l.summary)}
-          </Txt>
-          <Txt variant="tiny" c={color.inkMuted} style={{ marginTop: sp.sm }}>
-            {l.sections.length} sections
-          </Txt>
+        <Card
+          key={l.id}
+          onPress={() => router.push(`/(teacher)/lessons/${l.id}`)}
+          style={{ flexDirection: 'row', padding: 0, overflow: 'hidden' }}
+        >
+          <LessonCover seed={l.id} style={{ width: 104, height: '100%' }} />
+          <View style={{ flex: 1, padding: sp.lg }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Badge
+                label={l.status === 'published' ? 'Published' : 'Draft'}
+                tone={l.status === 'published' ? 'ok' : 'warn'}
+                dot
+              />
+              {l.adaptations.length ? (
+                <Row gap={sp.xs}>
+                  <Icon name="sparkle" size={12} color={color.accentInk} />
+                  <Txt variant="tiny" c={color.accentInk}>
+                    {l.adaptations.length} adaptation{l.adaptations.length > 1 ? 's' : ''}
+                  </Txt>
+                </Row>
+              ) : null}
+            </Row>
+            <Txt variant="h3" style={{ marginTop: sp.sm }}>
+              {l.title}
+            </Txt>
+            <Txt variant="small" c={color.inkMuted} numberOfLines={2} style={{ marginTop: 2 }}>
+              {plainText(l.summary)}
+            </Txt>
+            <Txt variant="tiny" c={color.inkMuted} style={{ marginTop: sp.sm }}>
+              {l.sections.length} sections
+            </Txt>
+          </View>
         </Card>
       ))}
     </Screen>

@@ -13,10 +13,10 @@ import { useApi } from '../../../src/api/useApi';
 import { useSession } from '../../../src/state/store';
 import {
   Avatar,
-  Badge,
   BarRow,
   Button,
   Card,
+  ClassMolecule,
   Divider,
   EmptyState,
   ErrorState,
@@ -198,31 +198,47 @@ export default function InsightsDashboard() {
       {refreshNote}
       <ClassSwitcher />
       {top ? (
-        <Card onPress={() => router.push(`/(teacher)/insights/concept/${top.conceptId}`)}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Badge label="Biggest gap" tone="struggle" dot />
-            <Txt variant="small" c={color.inkMuted}>
-              Tap to drill in
+        <Card
+          style={{
+            flexDirection: twoCol ? 'row' : 'column',
+            alignItems: twoCol ? 'center' : 'stretch',
+            gap: sp.xl,
+            padding: twoCol ? sp.xxl : sp.xl,
+            borderRadius: radius.xl,
+            backgroundColor: color.accent,
+          }}
+        >
+          <View style={[{ gap: sp.sm }, twoCol ? { flex: 1 } : null]}>
+            <Txt w={weight.semibold} c={color.inkInverse}>
+              Biggest gap
             </Txt>
-          </Row>
-          <Row gap={sp.md} style={{ alignItems: 'baseline', marginTop: sp.md }}>
-            <Txt variant="display" c={color.struggleInk}>
-              {top.strugglePct}%
+            <Txt variant="display" c={color.inkInverse}>
+              {top.name}
             </Txt>
-            <Txt variant="body" style={{ flex: 1 }}>
-              of the class struggled with <Txt w={weight.bold}>{top.name}</Txt>
+            <Txt c={color.inkInverse}>
+              {top.strugglePct}% of the class struggled: {top.strugglers} of {top.attempted}{' '}
+              students scored below the pass line.
             </Txt>
-          </Row>
-          <Txt variant="small" c={color.inkSecondary} style={{ marginTop: sp.sm }}>
-            {top.strugglers} of {top.attempted} students scored below the pass line.
-          </Txt>
+            <Button
+              title="See who needs help"
+              variant="inverse"
+              style={{ alignSelf: 'flex-start', marginTop: sp.sm }}
+              onPress={() => router.push(`/(teacher)/insights/concept/${top.conceptId}`)}
+            />
+          </View>
+          <View style={[{ gap: sp.sm }, twoCol ? { width: 340 } : null]}>
+            <ClassMolecule total={top.attempted} flagged={top.strugglers} />
+            <Txt variant="small" c={color.inkInverse}>
+              Each dot is a student. White dots struggled here.
+            </Txt>
+          </View>
         </Card>
       ) : null}
 
       <Card>
         <Row gap={sp.sm}>
           <Icon name="sparkle" size={18} color={color.accentInk} />
-          <Txt variant="h3">What MELDA sees</Txt>
+          <Txt variant="h2">What MELDA sees</Txt>
         </Row>
         <RichText style={{ marginTop: sp.sm }}>{narration}</RichText>
       </Card>
@@ -309,7 +325,7 @@ export default function InsightsDashboard() {
                     ]}
                   >
                     <Row gap={sp.md}>
-                      <Avatar initials={n.student.initials} tone="struggle" />
+                      <Avatar initials={n.student.initials} tone={idx % 2 ? 'violet' : 'accent'} />
                       <View style={{ flex: 1 }}>
                         <Txt w={weight.semibold} numberOfLines={1}>
                           {n.student.name}
