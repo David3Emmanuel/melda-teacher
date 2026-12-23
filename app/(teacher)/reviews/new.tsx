@@ -10,6 +10,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { Lesson, QuizDraft } from 'melda-shared';
 import { api } from '../../../src/api/client';
+import { Preview } from '../../../src/components/Preview';
 import { useUnsavedGuard } from '../../../src/hooks/useUnsavedGuard';
 import { useSession } from '../../../src/state/store';
 import {
@@ -17,16 +18,17 @@ import {
   Button,
   Card,
   Input,
+  type PressState,
   Row,
   Screen,
   SectionTitle,
   Txt,
 } from 'melda-shared/ui/components';
-import { clampInt, color, sp } from 'melda-shared/ui/tokens';
+import { clampInt, color, radius, sp } from 'melda-shared/ui/tokens';
 
 // The grade lives on the class (e.g. "Grade 10 Chemistry"), not the lesson; pull
 // a "Grade N" / "N" token so the review's grade starts right for the class.
-// ponytail: a plain prefix match, not a grade parser - a class named "Physics"
+// Known limit: a plain prefix match, not a grade parser - a class named "Physics"
 // falls back to the common case rather than guessing.
 function gradeFromClass(name: string): string {
   const m = name.match(/\bgrade\s*(\d+)/i);
@@ -263,6 +265,7 @@ export default function NewReview() {
                 multiline
                 nativeID={`q-${i}-prompt`}
               />
+              <Preview>{q.prompt}</Preview>
               {/* The answer key for one question: a radiogroup named by the
                   prompt, one radio per choice. aria-checked carries the state
                   on web (react-native-web drops the legacy accessibilityState
@@ -283,13 +286,15 @@ export default function NewReview() {
                         aria-checked={isAnswer}
                         accessibilityState={{ selected: isAnswer }}
                         accessibilityLabel={`Mark ${String.fromCharCode(65 + ci)} as the correct answer`}
-                        style={{
+                        style={({ focused }: PressState) => ({
                           minWidth: 44,
                           minHeight: 44,
                           alignItems: 'center',
                           justifyContent: 'center',
                           alignSelf: 'flex-start',
-                        }}
+                          borderRadius: radius.sm,
+                          boxShadow: focused ? `0 0 0 2px ${color.accent}` : undefined,
+                        })}
                       >
                         <Badge
                           label={isAnswer ? 'Answer' : String.fromCharCode(65 + ci)}
@@ -297,11 +302,10 @@ export default function NewReview() {
                           dot={isAnswer}
                         />
                       </Pressable>
-                      <Input
-                        value={choice}
-                        onChangeText={(t) => patchChoice(i, ci, t)}
-                        style={{ flex: 1 }}
-                      />
+                      <View style={{ flex: 1 }}>
+                        <Input value={choice} onChangeText={(t) => patchChoice(i, ci, t)} />
+                        <Preview>{choice}</Preview>
+                      </View>
                     </Row>
                   );
                 })}

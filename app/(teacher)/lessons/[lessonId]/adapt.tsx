@@ -5,12 +5,13 @@
 // posts (POST /lessons/:id/adaptations) and the server UPSERTS per
 // lesson+section+mode, so re-saving never stacks duplicates.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { AdaptationMode } from 'melda-shared';
 import { api } from '../../../../src/api/client';
 import { useApi } from '../../../../src/api/useApi';
+import { Preview } from '../../../../src/components/Preview';
 import { useUnsavedGuard } from '../../../../src/hooks/useUnsavedGuard';
 import { useSession } from '../../../../src/state/store';
 import {
@@ -57,26 +58,31 @@ export default function AdaptSection() {
   });
 
   const [mode, setMode] = useState<AdaptationMode>('simpler');
-  const [body, setBody] = useState('');
+  // One draft per mode, so trying another style never discards what was written.
+  // A mode with no draft shows its saved adaptation, if there is one.
+  const [drafts, setDrafts] = useState<Partial<Record<AdaptationMode, string>>>({});
+  // MELDA's last untouched text per mode: replacing that needs no second tap.
+  const [generated, setGenerated] = useState<Partial<Record<AdaptationMode, string>>>({});
+  const [armed, setArmed] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [customInstruction, setCustomInstruction] = useState('');
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  // When data loads or the mode changes, load any saved adaptation for that mode.
-  useEffect(() => {
-    const existing = data?.lesson.adaptations.find(
-      (a) => a.sectionId === sectionId && a.mode === mode,
-    );
-    setBody(existing?.body ?? '');
-  }, [data, mode, sectionId]);
-
-  // The existing adaptation for the current mode (so the guard only warns on
-  // genuinely unsaved edits, not on a fresh load of an existing one).
-  const existingBody =
-    data?.lesson.adaptations.find((a) => a.sectionId === sectionId && a.mode === mode)?.body ?? '';
-  const isDirty = body.trim() !== '' && body !== existingBody;
-  useUnsavedGuard(isDirty && !saving);
+  const savedBody = (m: AdaptationMode) =>
+    data?.lesson.adaptations.find((a) => a.sectionId === sectionId && a.mode === m)?.body ?? '';
+  const isUnsaved = (m: AdaptationMode) => {
+    const draft = drafts[m];
+    return draft !== undefined && draft.trim() !== '' && draft.trim() !== savedBody(m).trim();
+  };
+  const body = drafts[mode] ?? savedBody(mode);
+  const setBody = (text: string) => {
+    setDrafts((d) => ({ ...d, [mode]: text }));
+    setArmed(false);
+    setNotice(null);
+  };
+  useUnsavedGuard(MODES.some(isUnsaved) && !saving);
 
   if (loading && !data) {
     return (
@@ -87,7 +93,7 @@ export default function AdaptSection() {
     );
   }
 
-  if (error || !data || !data.section) {
+  if (!data || !data.section) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Adapt' }} />
@@ -109,6 +115,13 @@ export default function AdaptSection() {
     .map((a) => a.body);
 
   const generate = async () => {
+    // Regenerating over the teacher's own words takes a second, deliberate tap.
+    if (isUnsaved(mode) && body !== generated[mode] && !armed) {
+      setArmed(true);
+      return;
+    }
+    setArmed(false);
+    setNotice(null);
     setGenerating(true);
     setFailure(null);
     try {
@@ -121,7 +134,8 @@ export default function AdaptSection() {
         strugglePct,
         priorAdaptations: priorBodies,
       });
-      setBody(res.body);
+      setDrafts((d) => ({ ...d, [mode]: res.body }));
+      setGenerated((g) => ({ ...g, [mode]: res.body }));
     } catch (e) {
       setFailure(e instanceof Error ? e.message : 'Could not generate the adaptation.');
     } finally {
@@ -140,7 +154,16 @@ export default function AdaptSection() {
         mode,
         body: body.trim(),
       });
-      router.replace(`/(teacher)/lessons/${lesson.id}`);
+      const others = MODES.filter((m) => m !== mode && isUnsaved(m));
+      if (others.length === 0) {
+        router.replace(`/(teacher)/lessons/${lesson.id}`);
+        return;
+      }
+      // Leaving now would drop the drafts in other styles, so stay and say so.
+      await reload();
+      setDrafts((d) => ({ ...d, [mode]: undefined }));
+      setSaving(false);
+      setNotice(`Saved. Still unsaved: ${others.map((m) => adaptationLabel[m]).join(', ')}.`);
     } catch (e) {
       setFailure(e instanceof Error ? e.message : 'Could not save the adaptation.');
       setSaving(false);
@@ -150,6 +173,11 @@ export default function AdaptSection() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Adapt section' }} />
+      {error ? (
+        <Txt variant="small" c={color.warnInk}>
+          Couldn&apos;t refresh. Showing the last version loaded.
+        </Txt>
+      ) : null}
 
       <Card>
         <Badge label={conceptName} tone="accent" />
@@ -173,7 +201,10 @@ export default function AdaptSection() {
               title={m === 'custom' ? 'My own way' : adaptationLabel[m]}
               size="sm"
               variant={m === mode ? 'primary' : 'secondary'}
-              onPress={() => setMode(m)}
+              onPress={() => {
+                setMode(m);
+                setArmed(false);
+              }}
             />
           ))}
         </Row>
@@ -195,7 +226,7 @@ export default function AdaptSection() {
       ) : null}
 
       <Button
-        title={body ? 'Regenerate with MELDA' : 'Generate with MELDA'}
+        title={armed ? 'Replace my text' : body ? 'Regenerate with MELDA' : 'Generate with MELDA'}
         icon="sparkle"
         variant={body ? 'secondary' : 'primary'}
         loading={generating}
@@ -217,8 +248,14 @@ export default function AdaptSection() {
           placeholder="Write the explanation yourself, or draft it with MELDA and then edit."
           style={{ marginTop: sp.xs }}
         />
+        <Preview>{body}</Preview>
       </Card>
 
+      {notice ? (
+        <Txt variant="small" c={color.okInk}>
+          {notice}
+        </Txt>
+      ) : null}
       {failure ? (
         <Txt variant="small" c={color.struggle}>
           {failure}
@@ -226,7 +263,7 @@ export default function AdaptSection() {
       ) : null}
 
       <Button
-        title="Save to lesson"
+        title={lesson.status === 'published' ? 'Save and show students' : 'Save to lesson'}
         icon="check"
         loading={saving}
         disabled={!body.trim()}

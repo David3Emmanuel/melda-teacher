@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { LessonDraft } from 'melda-shared';
 import { api } from '../../../src/api/client';
+import { Preview } from '../../../src/components/Preview';
 import { useUnsavedGuard } from '../../../src/hooks/useUnsavedGuard';
 import { useSession } from '../../../src/state/store';
 import {
@@ -147,6 +148,7 @@ export default function NewLesson() {
                 multiline
                 style={{ marginTop: sp.md }}
               />
+              <Preview>{draft.summary}</Preview>
             </Card>
           </View>
 
@@ -167,6 +169,7 @@ export default function NewLesson() {
                 multiline
                 style={{ marginTop: sp.sm }}
               />
+              <Preview>{s.body}</Preview>
             </Card>
           ))}
 
