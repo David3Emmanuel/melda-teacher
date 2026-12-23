@@ -108,6 +108,21 @@ async function main() {
   eq(unauthorized, 1, 'a 401 triggers the unauthorized handler');
   setUnauthorizedHandler(null);
 
+  // 6. a dropped connection reads as a sentence, not the runtime's "Failed to fetch"
+  globalThis.fetch = (async () => {
+    throw new TypeError('Failed to fetch');
+  }) as typeof fetch;
+  let offline: unknown;
+  try {
+    await api.myClasses();
+  } catch (e) {
+    offline = e;
+  }
+  ok(
+    offline instanceof ApiError && offline.message.startsWith("Can't connect to MELDA"),
+    'a network failure throws a readable ApiError',
+  );
+
   console.log(`\nAll ${passed} assertions passed.`);
 }
 
