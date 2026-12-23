@@ -8,7 +8,6 @@
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SvgXml } from 'react-native-svg';
 import { api } from '../../../src/api/client';
 import { useApi } from '../../../src/api/useApi';
 import { useSession } from '../../../src/state/store';
@@ -21,7 +20,6 @@ import {
   Divider,
   EmptyState,
   ErrorState,
-  HERO_SHAPE_XML,
   Icon,
   Loading,
   type PressState,
@@ -34,7 +32,6 @@ import {
 } from 'melda-shared/ui/components';
 import {
   color,
-  masteryTone,
   radius,
   signalLabel,
   sp,
@@ -107,15 +104,15 @@ export default function InsightsDashboard() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
-      <Screen title={title} subtitle={currentClass?.subject} right={resetControl}>
+      <Screen title={title} subtitle={currentClass?.subject} right={right}>
         <ErrorState title="Could not load insights" message={error ?? undefined} onRetry={reload} />
       </Screen>
     );
   }
 
-  const { summary, concepts, studentsByNeed, avgMasteryPct, narration } = data;
+  const { summary, concepts, studentsByNeed, narration } = data;
   // The follow-up list is a triage top-5, not the whole caseload: show every
   // struggler's row count and hand the rest to the full roster screen (which is
   // also where student search lives) instead of silently truncating.
@@ -126,7 +123,11 @@ export default function InsightsDashboard() {
   // The full signal breakdown: the set of types is small and bounded, and
   // rendering all rows keeps the caption's total reconciling with the rows.
   const maxSignal = summary.signalCounts[0]?.count ?? 1;
-  const mastery = masteryTone(avgMasteryPct);
+  const refreshNote = error ? (
+    <Txt variant="small" c={color.warnInk}>
+      Couldn&apos;t refresh. Showing the last insights loaded.
+    </Txt>
+  ) : null;
 
   // Zero-state: with no submissions there is nothing to aggregate for the
   // struggle/attainment sections, so point the teacher at the next step instead.
@@ -142,6 +143,7 @@ export default function InsightsDashboard() {
         maxWidth={1080}
         onRefresh={reload}
       >
+        {refreshNote}
         <ClassSwitcher />
         <StatTile
           label="Students"
@@ -189,22 +191,14 @@ export default function InsightsDashboard() {
     <Screen
       title={summary.className}
       subtitle={currentClass?.subject}
-      right={resetControl}
+      right={right}
       maxWidth={1080}
       onRefresh={reload}
     >
+      {refreshNote}
       <ClassSwitcher />
       {top ? (
-        <Card
-          onPress={() => router.push(`/(teacher)/insights/concept/${top.conceptId}`)}
-          style={{ overflow: 'hidden' }}
-        >
-          <SvgXml
-            xml={HERO_SHAPE_XML}
-            width={300}
-            height={171}
-            style={{ position: 'absolute', top: 0, right: 0, opacity: 0.12 }}
-          />
+        <Card onPress={() => router.push(`/(teacher)/insights/concept/${top.conceptId}`)}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Badge label="Biggest gap" tone="struggle" dot />
             <Txt variant="small" c={color.inkMuted}>
@@ -247,15 +241,21 @@ export default function InsightsDashboard() {
           caption={`${summary.submissionCount}/${summary.studentCount} in`}
         />
         <StatTile
-          label="Avg mastery"
-          value={`${avgMasteryPct}%`}
-          tone={mastery.tone}
-          caption={mastery.label}
+          label="Need help"
+          value={`${strugglers.length}/${summary.studentCount}`}
+          tone={strugglers.length ? 'struggle' : 'ok'}
+          caption="below the pass line"
         />
       </Row>
 
       <View
-        style={{ flexDirection: twoCol ? 'row' : 'column', gap: sp.lg, alignItems: 'flex-start' }}
+        style={{
+          flexDirection: twoCol ? 'row' : 'column',
+          gap: sp.lg,
+          // Only side by side: in one column this would size each list to its
+          // content and push the wider one off a phone screen.
+          alignItems: twoCol ? 'flex-start' : 'stretch',
+        }}
       >
         <View style={twoCol ? { flex: 1 } : undefined}>
           <SectionTitle
@@ -297,8 +297,18 @@ export default function InsightsDashboard() {
               {needs.map((n, idx) => (
                 <View key={n.student.id}>
                   {idx > 0 ? <Divider /> : null}
-                  <Row style={{ justifyContent: 'space-between', paddingVertical: sp.sm }}>
-                    <Row gap={sp.md} style={{ flex: 1 }}>
+                  <Pressable
+                    onPress={() => router.push(`/(teacher)/insights/student/${n.student.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${n.student.name}, struggling with ${n.strugglingConceptNames.join(', ')}. View student.`}
+                    style={({ pressed, hovered, focused }: PressState) => [
+                      { paddingVertical: sp.sm, borderRadius: radius.sm },
+                      hovered ? { backgroundColor: color.appBg } : null,
+                      focused ? { boxShadow: `0 0 0 2px ${color.accent}` } : null,
+                      pressed ? { opacity: 0.7 } : null,
+                    ]}
+                  >
+                    <Row gap={sp.md}>
                       <Avatar initials={n.student.initials} tone="struggle" />
                       <View style={{ flex: 1 }}>
                         <Txt w={weight.semibold} numberOfLines={1}>
@@ -308,14 +318,9 @@ export default function InsightsDashboard() {
                           {n.strugglingConceptNames.join(', ')}
                         </Txt>
                       </View>
+                      <Icon name="next" size={16} color={color.inkMuted} />
                     </Row>
-                    <Button
-                      title="View"
-                      variant="secondary"
-                      size="sm"
-                      onPress={() => router.push(`/(teacher)/insights/student/${n.student.id}`)}
-                    />
-                  </Row>
+                  </Pressable>
                 </View>
               ))}
               {hiddenCount > 0 ? (
@@ -382,13 +387,12 @@ export default function InsightsDashboard() {
 // A teacher can own more than one class, but sign-in silently lands on the first
 // (classes[0]) with no way to reach the rest. This surfaces every class as a
 // selectable pill and calls setCurrentClass, which every screen already reads
-// through useSession. Rendered nothing when there is only one class, so the
-// common single-class teacher sees no extra chrome.
+// through useSession. "New class" sits here too, the only way to a second one.
 function ClassSwitcher() {
   const classes = useSession((s) => s.classes);
   const currentId = useSession((s) => s.currentClass?.id);
   const setCurrentClass = useSession((s) => s.setCurrentClass);
-  if (classes.length <= 1) return null;
+  const router = useRouter();
   return (
     <Row wrap gap={sp.sm}>
       {classes.map((c) => {
@@ -422,6 +426,13 @@ function ClassSwitcher() {
           </Pressable>
         );
       })}
+      <Button
+        title="New class"
+        icon="plus"
+        variant="ghost"
+        size="sm"
+        onPress={() => router.push('/create-class')}
+      />
     </Row>
   );
 }
