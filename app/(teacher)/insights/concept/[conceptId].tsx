@@ -105,7 +105,7 @@ export default function ConceptScreen() {
           label="Struggling"
           value={String(insight.strugglers)}
           caption={`of ${insight.attempted} assessed`}
-          tone="struggle"
+          tone={insight.strugglers ? 'struggle' : 'ok'}
         />
         <StatTile
           label="Avg mastery"
@@ -136,7 +136,7 @@ export default function ConceptScreen() {
       <View>
         <SectionTitle
           title="Who is struggling"
-          caption={`${strugglingStudents.length} students below the pass line`}
+          caption={`${strugglingStudents.length} student${strugglingStudents.length === 1 ? '' : 's'} below the pass line`}
         />
         <Card>
           {strugglingStudents.length ? (

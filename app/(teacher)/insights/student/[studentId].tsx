@@ -64,9 +64,9 @@ export default function StudentScreen() {
 
   const { student, overallMasteryPct, perConcept, signals } = data;
   const overall = masteryTone(overallMasteryPct);
-  // The one concept this student is weakest at anchors the two quick actions
-  // below (undefined when nothing is assessed yet, so the actions stay hidden).
-  const weakest = weakestConcept(perConcept);
+  // The concept this student struggles with most anchors the two quick actions
+  // below. A student who is below the pass line on nothing has none, so they stay hidden.
+  const weakest = weakestConcept(perConcept.filter((p) => p.struggling));
   const firstName = student.name.split(' ')[0];
 
   // Tally the student's signals by type, most frequent first. This is the one
