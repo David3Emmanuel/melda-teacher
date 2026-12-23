@@ -119,7 +119,9 @@ export default function InsightsDashboard() {
   const strugglers = studentsByNeed.filter((n) => n.struggleCount > 0);
   const needs = strugglers.slice(0, 5);
   const hiddenCount = strugglers.length - needs.length;
-  const top = summary.topStruggle;
+  // The server ranks concepts by struggle, so its first one can have no strugglers.
+  const assessed = summary.topStruggle;
+  const top = assessed?.strugglers ? assessed : null;
   // The full signal breakdown: the set of types is small and bounded, and
   // rendering all rows keeps the caption's total reconciling with the rows.
   const maxSignal = summary.signalCounts[0]?.count ?? 1;
@@ -197,7 +199,7 @@ export default function InsightsDashboard() {
     >
       {refreshNote}
       <ClassSwitcher />
-      {top ? (
+      {assessed ? (
         <Card
           style={{
             flexDirection: twoCol ? 'row' : 'column',
@@ -210,26 +212,36 @@ export default function InsightsDashboard() {
         >
           <View style={[{ gap: sp.sm }, twoCol ? { flex: 1 } : null]}>
             <Txt w={weight.semibold} c={color.inkInverse}>
-              Biggest gap
+              {top ? 'Biggest gap' : 'No gaps so far'}
             </Txt>
             <Txt variant="display" c={color.inkInverse}>
-              {top.name}
+              {top ? top.name : 'Nobody is struggling'}
             </Txt>
             <Txt c={color.inkInverse}>
-              {top.strugglePct}% struggled: {top.strugglers} of the {top.attempted}{' '}
-              {top.attempted === 1 ? 'student' : 'students'} assessed scored below the pass line.
+              {top
+                ? `${top.strugglePct}% struggled: ${top.strugglers} of the ${students(top.attempted)} assessed scored below the pass line.`
+                : `${summary.submissionCount} of ${students(summary.studentCount)} handed in, and none are below the pass line on any concept.`}
             </Txt>
             <Button
-              title="See who needs help"
+              title={top ? 'See who needs help' : 'Set another review'}
               variant="inverse"
               style={{ alignSelf: 'flex-start', marginTop: sp.sm }}
-              onPress={() => router.push(`/(teacher)/insights/concept/${top.conceptId}`)}
+              onPress={() =>
+                router.push(
+                  top ? `/(teacher)/insights/concept/${top.conceptId}` : '/(teacher)/reviews/new',
+                )
+              }
             />
           </View>
           <View style={[{ gap: sp.sm }, twoCol ? { width: 340 } : null]}>
-            <ClassMolecule total={top.attempted} flagged={top.strugglers} />
+            <ClassMolecule
+              total={top ? top.attempted : summary.submissionCount}
+              flagged={top ? top.strugglers : 0}
+            />
             <Txt variant="small" c={color.inkInverse}>
-              Each dot is a student. White dots struggled here.
+              {top
+                ? 'Each dot is a student. White dots struggled here.'
+                : 'Each dot is a student who handed in.'}
             </Txt>
           </View>
         </Card>
@@ -275,7 +287,7 @@ export default function InsightsDashboard() {
       >
         <View style={twoCol ? { flex: 1 } : undefined}>
           <SectionTitle
-            title="Where students are struggling"
+            title={top ? 'Where students are struggling' : 'Concepts assessed'}
             caption="Share of the class below the pass line, by concept"
           />
           {concepts.length ? (
@@ -399,6 +411,8 @@ export default function InsightsDashboard() {
     </Screen>
   );
 }
+
+const students = (n: number) => `${n} student${n === 1 ? '' : 's'}`;
 
 // A teacher can own more than one class, but sign-in silently lands on the first
 // (classes[0]) with no way to reach the rest. This surfaces every class as a
