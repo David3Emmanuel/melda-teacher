@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
-import { color, headingFamily } from 'melda-shared/ui/tokens';
+import { color } from 'melda-shared/ui/tokens';
+import { HeaderTitle } from '../../../src/components/HeaderTitle';
 
 // A detail page opened directly (a link, a refresh) still gets the list beneath
 // it, so its header has a back button.
@@ -12,7 +13,7 @@ export default function LessonsStack() {
         headerStyle: { backgroundColor: color.appBg },
         headerShadowVisible: false,
         headerTintColor: color.accent,
-        headerTitleStyle: { color: color.ink, fontFamily: headingFamily },
+        headerTitle: HeaderTitle,
         contentStyle: { backgroundColor: color.appBg },
       }}
     >
