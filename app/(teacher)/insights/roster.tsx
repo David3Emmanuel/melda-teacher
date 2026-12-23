@@ -161,9 +161,7 @@ export default function Roster() {
                       </View>
                     </Row>
                     <Badge
-                      label={
-                        n.overallMasteryPct === null ? 'No data' : `${n.overallMasteryPct}%`
-                      }
+                      label={n.overallMasteryPct === null ? 'No data' : `${n.overallMasteryPct}%`}
                       tone={mastery.tone}
                     />
                   </Row>

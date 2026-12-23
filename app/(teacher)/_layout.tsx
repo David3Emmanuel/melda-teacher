@@ -12,12 +12,15 @@ const tabIcon =
 
 // Re-tapping the active tab pops that tab's nested stack back to its home
 // (index) instead of doing nothing - the gesture people expect on mobile.
-const popToHome =
-  ({ navigation }: { navigation: { isFocused: () => boolean; dispatch: (a: unknown) => void } }) => ({
-    tabPress: () => {
-      if (navigation.isFocused()) navigation.dispatch(StackActions.popToTop());
-    },
-  });
+const popToHome = ({
+  navigation,
+}: {
+  navigation: { isFocused: () => boolean; dispatch: (a: unknown) => void };
+}) => ({
+  tabPress: () => {
+    if (navigation.isFocused()) navigation.dispatch(StackActions.popToTop());
+  },
+});
 
 export default function TeacherTabs() {
   // Guard the whole teacher surface: no token (fresh boot, or signed out by a

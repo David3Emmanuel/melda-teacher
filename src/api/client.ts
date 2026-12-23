@@ -84,8 +84,7 @@ export const api = {
 
   myClasses: () => request<ClassCard[]>('GET', '/me/classes'),
 
-  createClass: (body: CreateClassRequest) =>
-    request<CreateClassResponse>('POST', '/classes', body),
+  createClass: (body: CreateClassRequest) => request<CreateClassResponse>('POST', '/classes', body),
 
   insights: (classId: string) => request<InsightsResponse>('GET', `/classes/${classId}/insights`),
   conceptDetail: (classId: string, conceptId: string) =>

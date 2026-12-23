@@ -28,7 +28,12 @@ export default function ReviewTracker() {
   const classId = useSession((s) => s.currentClass?.id) ?? '';
   // Fetch the assignment plus the class lessons, so a linked lessonId resolves to
   // its title and the "reviewing <lesson>" header can deep-link back to the lesson.
-  const { data: prog, loading, error, reload } = useApi(async () => {
+  const {
+    data: prog,
+    loading,
+    error,
+    reload,
+  } = useApi(async () => {
     const assignment = await api.assignment(assignmentId);
     const lessons = await api.lessons(classId);
     return { assignment, lessons };
@@ -58,7 +63,9 @@ export default function ReviewTracker() {
 
   const { assignment: progress, lessons } = prog;
   const inner = progress.assignment;
-  const linkedLesson = inner.lessonId ? lessons.find((l) => l.id === inner.lessonId) ?? null : null;
+  const linkedLesson = inner.lessonId
+    ? (lessons.find((l) => l.id === inner.lessonId) ?? null)
+    : null;
   // Worst-first for triage: submitted papers ranked lowest score up top (that is
   // who needs the teacher), then the students who have not handed in. The server
   // sorts submitted-first in roster order; this is a display-only reorder, so it
