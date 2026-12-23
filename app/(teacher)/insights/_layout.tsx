@@ -1,6 +1,10 @@
 import { Stack } from 'expo-router';
 import { color, weight } from 'melda-shared/ui/tokens';
 
+// A detail page opened directly (a link, a refresh) still gets the list beneath
+// it, so its header has a back button.
+export const unstable_settings = { initialRouteName: 'index' };
+
 // Dashboard (index) uses the app's own header; drill-downs get a native header
 // with a back chevron and set their own title.
 export default function InsightsStack() {

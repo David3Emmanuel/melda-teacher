@@ -55,7 +55,7 @@ export default function ConceptScreen() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Concept' }} />
@@ -77,6 +77,11 @@ export default function ConceptScreen() {
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: concept.name }} />
+      {error ? (
+        <Txt variant="small" c={color.warnInk}>
+          Couldn&apos;t refresh. Showing the last details loaded.
+        </Txt>
+      ) : null}
 
       <Card>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>

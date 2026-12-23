@@ -50,7 +50,7 @@ export default function LessonDetail() {
     );
   }
 
-  if (error || !lesson) {
+  if (!lesson) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Lesson' }} />
@@ -83,6 +83,11 @@ export default function LessonDetail() {
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: lesson.title }} />
+      {error ? (
+        <Txt variant="small" c={color.warnInk}>
+          Couldn&apos;t refresh. Showing the last version loaded.
+        </Txt>
+      ) : null}
 
       <View style={{ gap: sp.sm }}>
         <Badge label={published ? 'Published' : 'Draft'} tone={published ? 'ok' : 'warn'} dot />

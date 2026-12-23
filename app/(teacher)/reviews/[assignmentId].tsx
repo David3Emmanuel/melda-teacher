@@ -48,7 +48,7 @@ export default function ReviewTracker() {
     );
   }
 
-  if (error || !prog) {
+  if (!prog) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Review' }} />
@@ -82,6 +82,11 @@ export default function ReviewTracker() {
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: 'Live tracker' }} />
+      {error ? (
+        <Txt variant="small" c={color.warnInk}>
+          Couldn&apos;t refresh. Showing the last results loaded.
+        </Txt>
+      ) : null}
 
       <Txt variant="h2">{inner.title}</Txt>
       {due.text ? (

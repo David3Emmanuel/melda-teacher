@@ -49,7 +49,7 @@ export default function StudentScreen() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Student' }} />
@@ -87,6 +87,11 @@ export default function StudentScreen() {
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: student.name }} />
+      {error ? (
+        <Txt variant="small" c={color.warnInk}>
+          Couldn&apos;t refresh. Showing the last details loaded.
+        </Txt>
+      ) : null}
 
       <Card>
         <Row gap={sp.md}>

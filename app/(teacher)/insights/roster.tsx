@@ -56,7 +56,7 @@ export default function Roster() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <Screen>
         <Stack.Screen options={{ title: 'Roster' }} />
@@ -85,6 +85,11 @@ export default function Roster() {
   return (
     <Screen onRefresh={reload}>
       <Stack.Screen options={{ title: 'Roster' }} />
+      {error ? (
+        <Txt variant="small" c={color.warnInk}>
+          Couldn&apos;t refresh. Showing the last roster loaded.
+        </Txt>
+      ) : null}
 
       <View>
         <SectionTitle
