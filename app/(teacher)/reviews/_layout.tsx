@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { color, weight } from 'melda-shared/ui/tokens';
+import { color, headingFamily } from 'melda-shared/ui/tokens';
 
 // A detail page opened directly (a link, a refresh) still gets the list beneath
 // it, so its header has a back button.
@@ -12,7 +12,7 @@ export default function ReviewsStack() {
         headerStyle: { backgroundColor: color.appBg },
         headerShadowVisible: false,
         headerTintColor: color.accent,
-        headerTitleStyle: { color: color.ink, fontWeight: weight.semibold },
+        headerTitleStyle: { color: color.ink, fontFamily: headingFamily },
         contentStyle: { backgroundColor: color.appBg },
       }}
     >
