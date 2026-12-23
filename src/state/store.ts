@@ -95,8 +95,10 @@ export const useSession = create<SessionState>((set, get) => ({
   },
 
   setCurrentClass: (currentClass) => {
-    const { token, user, classes } = get();
-    set({ currentClass });
+    const { token, user, classes: known } = get();
+    // A class just created is not in the list sign-in fetched, so add it.
+    const classes = known.some((c) => c.id === currentClass.id) ? known : [...known, currentClass];
+    set({ currentClass, classes });
     if (token) void persist({ token, user, currentClass, classes });
   },
 }));

@@ -1,4 +1,4 @@
-// First-run for a teacher with no class yet: create one and get the invite code
+// Create a class, as a teacher's first run or from "New class" on the dashboard, and get the invite code
 // their students use to join (POST /classes). Once created, the teacher lands on
 // their dashboard; the code is shown once so they can share it.
 //
@@ -17,6 +17,7 @@ export default function CreateClass() {
   const router = useRouter();
   const token = useSession((s) => s.token);
   const setCurrentClass = useSession((s) => s.setCurrentClass);
+  const hasClass = useSession((s) => s.currentClass !== null);
   const [name, setName] = useState('');
   const [subject, setSubject] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,9 +69,11 @@ export default function CreateClass() {
   }
 
   return (
-    <Screen title="Create your class" subtitle="Start with the class you teach">
+    <Screen
+      title={hasClass ? 'New class' : 'Create your class'}
+      subtitle={hasClass ? 'Your other classes stay as they are' : 'Start with the class you teach'}
+    >
       <Card style={{ gap: sp.md }}>
-        <Txt variant="h3">Your first class</Txt>
         <Input
           label="Class name"
           value={name}
@@ -96,6 +99,14 @@ export default function CreateClass() {
           disabled={!name.trim()}
           onPress={submit}
         />
+        {hasClass ? (
+          <Button
+            title="Cancel"
+            variant="ghost"
+            disabled={busy}
+            onPress={() => router.replace('/(teacher)/insights')}
+          />
+        ) : null}
       </Card>
     </Screen>
   );

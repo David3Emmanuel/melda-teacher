@@ -32,7 +32,10 @@ export default function TeacherTabs() {
   if (!currentClass) return <Redirect href="/create-class" />;
 
   return (
+    // Keyed by class: switching class remounts every tab, so none of them can keep
+    // showing the previous class's data.
     <Tabs
+      key={currentClass.id}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: color.accent,
